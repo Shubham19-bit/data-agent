@@ -1,0 +1,21 @@
+# file | question
+data/Titanic-Dataset.csv | How many passengers are in the dataset in total, and how many survived?
+data/Titanic-Dataset.csv | What was the highest fare paid, and who paid it?
+data/Titanic-Dataset.csv | How many passengers embarked from Cherbourg?
+data/Titanic-Dataset.csv | How many first-class female passengers were over 40 years old?
+data/Titanic-Dataset.csv | How many passengers traveled completely alone and survived?
+data/Titanic-Dataset.csv | How many male passengers in third class paid a fare of less than 10 and survived?
+data/Titanic-Dataset.csv | What was the survival rate for men and women? Also tell me the ratio of men to women.
+data/Titanic-Dataset.csv | What is the survival rate of children (under 18) compared to adults (18 and older), and what is the ratio of surviving children to surviving adults?
+data/Titanic-Dataset.csv | What percentage of total fare revenue came from first-class passengers, and how many times higher is the average first-class fare than the average third-class fare?
+data/Titanic-Dataset.csv | Rank the embarkation ports by average fare, from highest to lowest.
+data/Titanic-Dataset.csv | Break down the survival rate by both passenger class and sex, and identify which combination had the lowest survival rate.
+data/Titanic-Dataset.csv | What are the top 3 most common family sizes (including the passenger themselves), and what is the survival rate for each?
+data/Titanic-Dataset.csv | What is the average age by passenger class, and how many passengers in each class have a missing age?
+data/Titanic-Dataset.csv | How many passengers have a missing cabin value, and what is the survival rate for passengers with a recorded cabin versus those without?
+data/Titanic-Dataset.csv | How many passengers paid a fare of 0, and which passenger classes were they in?
+data/Titanic-Dataset.csv | How many passengers had the title "Dr." or "Rev." in their name, and did any of them survive?
+data/Titanic-Dataset.csv | Which group had the best chances of surviving?
+data/Titanic-Dataset.csv | Who were the wealthiest passengers on board?
+data/Titanic-Dataset.csv | How many passengers were traveling with a pet or dog?
+data/Titanic-Dataset.csv | What was the average survival rate by passenger nationality?

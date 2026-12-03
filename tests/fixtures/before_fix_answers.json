@@ -1,0 +1,359 @@
+{
+  "null_port": {
+    "run_id": "20261202-215538-f77e",
+    "answer": {
+      "question": "Rank the embarkation ports by average fare, from highest to lowest.",
+      "answer": "The embarkation ports ranked by average fare from highest to lowest are null (rank 1), C (rank 2), S (rank 3), and Q (rank 4).",
+      "claims": [
+        {
+          "value": "null",
+          "query_id": 1,
+          "column": "Embarked"
+        },
+        {
+          "value": "80.0",
+          "query_id": 1,
+          "column": "avg_fare"
+        },
+        {
+          "value": "1",
+          "query_id": 1,
+          "column": "rank"
+        },
+        {
+          "value": "C",
+          "query_id": 1,
+          "column": "Embarked"
+        },
+        {
+          "value": "59.95414404761905",
+          "query_id": 1,
+          "column": "avg_fare"
+        },
+        {
+          "value": "2",
+          "query_id": 1,
+          "column": "rank"
+        },
+        {
+          "value": "S",
+          "query_id": 1,
+          "column": "Embarked"
+        },
+        {
+          "value": "27.07981180124218",
+          "query_id": 1,
+          "column": "avg_fare"
+        },
+        {
+          "value": "3",
+          "query_id": 1,
+          "column": "rank"
+        },
+        {
+          "value": "Q",
+          "query_id": 1,
+          "column": "Embarked"
+        },
+        {
+          "value": "13.276029870129872",
+          "query_id": 1,
+          "column": "avg_fare"
+        },
+        {
+          "value": "4",
+          "query_id": 1,
+          "column": "rank"
+        }
+      ],
+      "queries": [
+        {
+          "query": "SELECT Embarked, AVG(Fare) AS avg_fare FROM data GROUP BY Embarked ORDER BY avg_fare DESC",
+          "columns": [
+            "Embarked",
+            "avg_fare"
+          ],
+          "rows": [
+            {
+              "Embarked": null,
+              "avg_fare": 80.0
+            },
+            {
+              "Embarked": "C",
+              "avg_fare": 59.95414404761905
+            },
+            {
+              "Embarked": "S",
+              "avg_fare": 27.07981180124218
+            },
+            {
+              "Embarked": "Q",
+              "avg_fare": 13.276029870129872
+            }
+          ],
+          "row_count": 4,
+          "truncated": false,
+          "query_id": 0
+        },
+        {
+          "query": "SELECT Embarked, AVG(Fare) AS avg_fare, ROW_NUMBER() OVER (ORDER BY AVG(Fare) DESC) AS rank FROM data GROUP BY Embarked ORDER BY avg_fare DESC",
+          "columns": [
+            "Embarked",
+            "avg_fare",
+            "rank"
+          ],
+          "rows": [
+            {
+              "Embarked": null,
+              "avg_fare": 80.0,
+              "rank": 1
+            },
+            {
+              "Embarked": "C",
+              "avg_fare": 59.95414404761905,
+              "rank": 2
+            },
+            {
+              "Embarked": "S",
+              "avg_fare": 27.07981180124218,
+              "rank": 3
+            },
+            {
+              "Embarked": "Q",
+              "avg_fare": 13.276029870129872,
+              "rank": 4
+            }
+          ],
+          "row_count": 4,
+          "truncated": false,
+          "query_id": 1
+        }
+      ],
+      "finished": true,
+      "format_ok": true
+    }
+  },
+  "size_label": {
+    "run_id": "20261202-220156-59b6",
+    "answer": {
+      "question": "What are the top 3 most common family sizes (including the passenger themselves), and what is the survival rate for each?",
+      "answer": "The top 3 most common family sizes are size 1 with 537 passengers at a 30.35% survival rate, size 2 with 161 passengers at a 55.28% survival rate, and size 3 with 102 passengers at a 57.84% survival rate.",
+      "claims": [
+        {
+          "value": "size 1",
+          "query_id": 0,
+          "column": "family_size"
+        },
+        {
+          "value": "537",
+          "query_id": 0,
+          "column": "passenger_count"
+        },
+        {
+          "value": "30.35",
+          "query_id": 0,
+          "column": "survival_rate_percent"
+        },
+        {
+          "value": "size 2",
+          "query_id": 0,
+          "column": "family_size"
+        },
+        {
+          "value": "161",
+          "query_id": 0,
+          "column": "passenger_count"
+        },
+        {
+          "value": "55.28",
+          "query_id": 0,
+          "column": "survival_rate_percent"
+        },
+        {
+          "value": "size 3",
+          "query_id": 0,
+          "column": "family_size"
+        },
+        {
+          "value": "102",
+          "query_id": 0,
+          "column": "passenger_count"
+        },
+        {
+          "value": "57.84",
+          "query_id": 0,
+          "column": "survival_rate_percent"
+        }
+      ],
+      "queries": [
+        {
+          "query": "SELECT \n    SibSp + Parch + 1 AS family_size,\n    COUNT(*) AS passenger_count,\n    ROUND(SUM(CASE WHEN Survived = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS survival_rate_percent\nFROM data\nGROUP BY SibSp + Parch + 1\nORDER BY passenger_count DESC\nLIMIT 3",
+          "columns": [
+            "family_size",
+            "passenger_count",
+            "survival_rate_percent"
+          ],
+          "rows": [
+            {
+              "family_size": 1,
+              "passenger_count": 537,
+              "survival_rate_percent": 30.35
+            },
+            {
+              "family_size": 2,
+              "passenger_count": 161,
+              "survival_rate_percent": 55.28
+            },
+            {
+              "family_size": 3,
+              "passenger_count": 102,
+              "survival_rate_percent": 57.84
+            }
+          ],
+          "row_count": 3,
+          "truncated": false,
+          "query_id": 0
+        }
+      ],
+      "finished": true,
+      "format_ok": true
+    }
+  },
+  "cabin_truncated": {
+    "run_id": "20261202-220715-a239",
+    "answer": {
+      "question": "How many passengers have a missing cabin value, and what is the survival rate for passengers with a recorded cabin versus those without?",
+      "answer": "687 passengers have a missing cabin value, while 204 passengers have a recorded cabin, with a survival rate of 0.6666666666666666 for those with cabins versus 0.29985443959243085 for those without.",
+      "claims": [
+        {
+          "value": 687,
+          "query_id": 0,
+          "column": "n_passengers"
+        },
+        {
+          "value": 204,
+          "query_id": 0,
+          "column": "n_passengers"
+        },
+        {
+          "value": 0.6666666666666666,
+          "query_id": 0,
+          "column": "survival_rate"
+        },
+        {
+          "value": 0.2998544395924308,
+          "query_id": 0,
+          "column": "survival_rate"
+        }
+      ],
+      "queries": [
+        {
+          "query": "SELECT \n    CASE WHEN Cabin IS NULL THEN 'No cabin' ELSE 'Has cabin' END AS cabin_status,\n    COUNT(*) AS n_passengers,\n    SUM(CASE WHEN Survived = 1 THEN 1 ELSE 0 END) * 1.0 / COUNT(*) AS survival_rate\nFROM data \nGROUP BY CASE WHEN Cabin IS NULL THEN 'No cabin' ELSE 'Has cabin' END\nORDER BY cabin_status",
+          "columns": [
+            "cabin_status",
+            "n_passengers",
+            "survival_rate"
+          ],
+          "rows": [
+            {
+              "cabin_status": "Has cabin",
+              "n_passengers": 204,
+              "survival_rate": 0.6666666666666666
+            },
+            {
+              "cabin_status": "No cabin",
+              "n_passengers": 687,
+              "survival_rate": 0.29985443959243085
+            }
+          ],
+          "row_count": 2,
+          "truncated": false,
+          "query_id": 0
+        }
+      ],
+      "finished": true,
+      "format_ok": true
+    }
+  },
+  "females_plural": {
+    "run_id": "20261202-221732-cd5b",
+    "answer": {
+      "question": "Which group had the best chances of surviving?",
+      "answer": "The group with the best chances of surviving was females, with a survival rate of 74.2%.",
+      "claims": [
+        {
+          "value": "females",
+          "query_id": 0,
+          "column": "Sex"
+        },
+        {
+          "value": "74.2",
+          "query_id": 0,
+          "column": "survival_rate"
+        }
+      ],
+      "queries": [
+        {
+          "query": "SELECT Sex, COUNT(*) AS total, SUM(CASE WHEN Survived = 1 THEN 1 ELSE 0 END) AS survived, ROUND(SUM(CASE WHEN Survived = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS survival_rate FROM data GROUP BY Sex ORDER BY survival_rate DESC",
+          "columns": [
+            "Sex",
+            "total",
+            "survived",
+            "survival_rate"
+          ],
+          "rows": [
+            {
+              "Sex": "female",
+              "total": 314,
+              "survived": 233,
+              "survival_rate": 74.2
+            },
+            {
+              "Sex": "male",
+              "total": 577,
+              "survived": 109,
+              "survival_rate": 18.89
+            }
+          ],
+          "row_count": 2,
+          "truncated": false,
+          "query_id": 0
+        },
+        {
+          "query": "SELECT Pclass, COUNT(*) AS total, SUM(CASE WHEN Survived = 1 THEN 1 ELSE 0 END) AS survived, ROUND(SUM(CASE WHEN Survived = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS survival_rate FROM data GROUP BY Pclass ORDER BY survival_rate DESC",
+          "columns": [
+            "Pclass",
+            "total",
+            "survived",
+            "survival_rate"
+          ],
+          "rows": [
+            {
+              "Pclass": 1,
+              "total": 216,
+              "survived": 136,
+              "survival_rate": 62.96
+            },
+            {
+              "Pclass": 2,
+              "total": 184,
+              "survived": 87,
+              "survival_rate": 47.28
+            },
+            {
+              "Pclass": 3,
+              "total": 491,
+              "survived": 119,
+              "survival_rate": 24.24
+            }
+          ],
+          "row_count": 3,
+          "truncated": false,
+          "query_id": 1
+        }
+      ],
+      "finished": true,
+      "format_ok": true
+    }
+  }
+}

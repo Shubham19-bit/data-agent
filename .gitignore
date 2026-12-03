@@ -1,0 +1,4 @@
+.env
+logs/
+data/private/
+__pycache__/

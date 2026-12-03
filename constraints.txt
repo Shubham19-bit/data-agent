@@ -1,0 +1,125 @@
+CONSTRAINTS (running list; add new ones as they are decided)
+
+Decided
+-------
+1. Engine: DuckDB, in-memory connection (duckdb.connect()).
+2. Supported file types: .csv/.tsv/.txt, .parquet, .json/.jsonl/.ndjson. Anything else -> ValueError.
+3. The data is always exposed to queries as a view named "data".
+4. CSV type detection scans the whole file (sample_size=-1), not just the start.
+5. load_data(file_path) returns the connection; no module-level state.
+   describe_table(con) and run_query(con, query) take it as a parameter.
+6. The LLM never sees `con`; its tool definitions expose only `query`.
+   loop.py binds the connection before dispatching a tool call.
+7. describe_table() sample = LIMIT 5 rows (bounds how much text goes to the LLM).
+8. Long text cells in sample rows are NOT truncated for now. Later: pass only the
+   parts relevant to the question (after phase 2).
+9. The verifier uses its own fresh connection, loaded with the same load_data code.
+10. `import duckdb` lives at the top of tools.py.
+11. run_query returns at most 100 rows (placeholder value; keep it in a named constant,
+    e.g. MAX_ROWS = 100). Fetch 101 rows to detect truncation, return only 100, and
+    include "truncated": True/False so the LLM knows it saw a partial result.
+    If truncated, the LLM must refine the query (filter / aggregate / ORDER BY ... LIMIT),
+    not reason from the partial rows.
+12. run_query accepts only a single SELECT statement
+    (con.extract_statements + StatementType.SELECT check, inside the try block).
+13. SQL errors (duckdb.Error) are returned as {"query": ..., "error": ...} so the LLM
+    can retry; run_query never raises on a bad query.
+14. load_data materializes the file as a TABLE (rel.create("data"), not a view), then runs
+    SET enable_external_access = false and SET lock_configuration = true, in that order.
+    Reason: SQL like read_text('.env') must not be able to read other files. Tested: other
+    files are blocked and queries on "data" still work.
+15. [SUPERSEDED by 28] LLM: local Ollama only (model qwen3.5:4b), via the native API POST /api/chat using
+    stdlib urllib. Not provider-configurable: the submission does not include code, so
+    nobody else has to run it. stream=False, temperature=0.
+    Replies: response["message"]; tool_calls[i]["function"]["arguments"] is already a dict.
+    Thinking is turned OFF for now ("think": False in the payload) because each call took
+    ~17-21 s with it on. Revisit if SQL quality is poor; compare on a few questions.
+16. [SUPERSEDED by 28] Ollama must be running before the first chat() call. ensure_ollama_running() checks
+    http://localhost:11434 and starts `ollama serve` if it is down; called once at the
+    start of run_agent, not inside chat(). The model must already be pulled (no auto-pull).
+17. The final answer is structured JSON, not free text (option B): an answer string plus a
+    list of claims, each claim = {value, query_id, column}. Each claim cites a query that was
+    actually run in this run, so the verifier can re-run that query and check the number.
+    If the 4B model is too unreliable at this, switch to a bigger local model
+    (qwen3.5:9b is already pulled) rather than relaxing the format.
+18. Verifier number matching: exact after normalizing. Convert both the claim value and the
+    query cell to numbers where possible, so 150, 150.0 and '150' match. Any real
+    difference fails. (Non-numeric values such as city names: compare as strings.)
+    UPDATED: tolerance = round to the precision the number is written with, also allowing
+    percent (x100). So 74.2 / 18.9 / 1.84 match 0.742 / 0.1889 / 1.8376, but 1.82 does not.
+    Applies to both the claim-vs-cell check and the unclaimed-numbers check (_matches()).
+19. Verifier row rule: a claim passes if its value appears in ANY row of the named column
+    of the re-run result for the cited query_id.
+20. Unclaimed numbers: extract every number from the answer sentence; any number with no
+    matching claim FAILS verification.
+21. The verifier re-runs each cited query on a FRESH connection (load_data(file_path) again),
+    not the agent's connection, to prove the answer reproduces from the file alone.
+22. verify() verdicts: PASS / FAIL / UNVERIFIABLE.
+    FAIL if: any claim doesn't reproduce, a cited query errored or doesn't exist,
+    format_ok is False, or unclaimed numbers exist.
+    UNVERIFIABLE (my reading, confirm): the answer contains no numbers and no claims, so
+    there is nothing to check.
+    Also FAIL if finished is False (the loop hit MAX_TURNS without the model concluding).
+    Text claims are compared case-SENSITIVELY for now ('pune' != 'Pune'); revisit later.
+    Number words ("three") in the answer sentence are not detected as numbers (known gap).
+23. Reproduction is the core check: the re-run result (columns AND rows, in order) must be
+    identical to the result the agent stored in executed[query_id]. A mismatch FAILS, even
+    if the claimed value happens to appear. No tolerance for row-order differences; a query
+    that does not reproduce is a failed query (e.g. LIMIT without ORDER BY).
+    Number normalization (18) applies only when comparing a claim value to a cell.
+    So: check 1 = re-run == stored result; check 2 = claim value is in the re-run result.
+24. Logs: one JSONL file per run at <project>/logs/<run_id>.jsonl, one JSON object per line
+    ({t: seconds since start, event, payload}), flushed after every event so a crash
+    mid-run keeps everything logged so far.
+25. Logged events: every LLM call + reply (with duration), every tool call + result,
+    the final answer + claims, and the verifier verdict + reasons.
+26. run_id = YYYYMMDD-HHMMSS + short random hex (e.g. 20261202-153045-a3f9).
+27. The RunLogger is created by the caller (run.py / batch.py) and PASSED INTO run_agent:
+    run_agent(file_path, question, logger). run_agent logs LLM and tool events; the caller
+    runs verify() and logs the verdict, then calls finish(). Changes the skeleton signature.
+    RunLogger.start() takes (file_path, question).
+28. LLM moved from local Ollama to the Gemini API (free tier) because CPU-only Ollama took
+    15-45 s per call. llm.py uses Gemini's OpenAI-compatible endpoint
+    (https://generativelanguage.googleapis.com/v1beta/openai/chat/completions), Bearer auth,
+    key in GEMINI_API_KEY (from .env or the environment), model in GEMINI_MODEL
+    (default gemini-3.5-flash-lite; verify the id in AI Studio). chat() still returns
+    {"message": {...}} with tool-call arguments as a dict, so loop.py is unchanged apart from
+    ensure_ollama_running() -> ensure_ready(). Data sent to Google: public data only.
+    Retries 429/503 with backoff. Structured final answer uses response_format json_schema
+    (raw shape unverified against Gemini; invalid JSON is caught as format_ok=False).
+29. Three LLM backends behind one interface, chosen by LLM_PROVIDER in .env
+    (ollama | gemini | groq, default gemini). Files: llm.py (dispatcher), llm_common.py
+    (.env loading, OpenAI-style message conversion, HTTP + retries), llm_ollama.py (native
+    /api/chat, ensure_ready starts a local `ollama serve`), llm_gemini.py, llm_groq.py.
+    Every backend: ensure_ready(), chat(messages, tools, response_format=None) ->
+    {"message": {...}} with tool-call arguments as dicts, so loop.py is backend-agnostic.
+    Keys/models via env: GEMINI_API_KEY/GEMINI_MODEL, GROQ_API_KEY/GROQ_MODEL (default
+    openai/gpt-oss-120b), OLLAMA_HOST/OLLAMA_MODEL/OLLAMA_THINK.
+    Groq: json_schema structured output only on the openai/gpt-oss models; other models fall
+    back to plain JSON mode (schema not enforced). Free tier limits are tight (~8K tokens/min
+    on gpt-oss per the docs), so expect 429 retries. 429/503 retried up to 6 times, honouring
+    Retry-After. Supersedes 15, 16 and the llm.py details in 28.
+30. Claim/text matching rules (fixes for 4 formatting FAILs, logs/before_fix; tests in
+    tests/test_verifier.py). Supersedes the tolerance part of 18 and the case rule in 22.
+    a) Null: None, "null" and "none" (any case) are the same empty value.
+    b) Text claim vs numeric cell: if the text holds exactly one number, compare that
+       number ("size 1" -> 1).
+    c) Text vs text: ignore case, trim spaces, drop one trailing 's' ("females" == "female").
+       A lone "s" is never stripped (port S must not become "").
+    d) Decimals: equal if |written - cell| <= 10^-d, d = decimal places written
+       (covers rounding and truncation). Compared in Decimal.
+    e) WHOLE NUMBERS MUST MATCH EXACTLY (d = 0 gets no tolerance), so 537 != 538, 1 != 0.92.
+       A whole-number percent ("74%") is checked as round(cell x 100) == 74.
+       Percent (x100) still applies only to numbers followed by "%" in the answer text,
+       never to claims.
+
+Proposed, not yet decided
+-------------------------
+- SYSTEM_PROMPT rules (found necessary from a real failure: GROUP BY without ORDER BY
+  returned rows in a different order on re-run, 9 of 40 runs, so verification failed):
+  * Always use ORDER BY with GROUP BY or LIMIT, so the query returns the same rows when re-run.
+  * Give every computed column an alias (COUNT(*) AS n) so claim column names match.
+  * Compute ratios and percentages in SQL, and state a ratio as a single number
+    ("1.84 times as many"), not "1:1.84" (the extra digits count as unclaimed numbers).
+- Sample values must be JSON-serializable before going back to the LLM
+  (dates, decimals, bytes).
